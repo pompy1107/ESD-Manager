@@ -1,0 +1,84 @@
+﻿@page "/assign-badge"
+@rendermode InteractiveServer
+
+@using ESD.Manager.Models
+@using ESD.Manager.Data
+@using ESD.Manager.Services
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext Db
+@inject BadgeEnrollmentService Enroll
+
+<h3>Assign Badge</h3>
+
+<hr />
+
+<select @bind="selectedUserId">
+    <option value="0">-- select user --</option>
+
+    @foreach (var u in users)
+    {
+        <option value="@u.Id">
+            @u.FirstName @u.LastName (@u.EmployeeId)
+        </option>
+    }
+</select>
+
+<button @onclick="StartScan"
+        disabled="@(selectedUserId == 0 || scanning)">
+    Start Scan
+</button>
+
+@if (scanning)
+{
+    <p style="color:orange;font-weight:bold">
+        🔴 Waiting for badge… tap card on gate
+    </p>
+}
+
+@if (!string.IsNullOrEmpty(result))
+{
+    <p style="color:green;font-weight:bold">@result</p>
+}
+
+@code {
+
+    List<User> users = new();
+
+    int selectedUserId = 0;
+
+    bool scanning = false;
+
+    string result = "";
+
+    // 🔥 gate IP (poți pune dropdown dacă ai mai multe)
+    string gateIp = "10.225.1.27";
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await Db.Users
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.LastName)
+            .ToListAsync();
+    }
+
+    async Task StartScan()
+    {
+        scanning = true;
+        result = "";
+
+        var uid = await Enroll.WaitForNextScanAsync(gateIp);
+
+        scanning = false;
+
+        if (uid == null)
+        {
+            result = "❌ No badge detected";
+            return;
+        }
+
+        await Enroll.AssignBadgeAsync(selectedUserId, uid);
+
+        result = $"✅ Badge {uid} assigned!";
+    }
+}

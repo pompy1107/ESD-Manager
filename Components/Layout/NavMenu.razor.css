@@ -1,0 +1,35 @@
+﻿/* =========================
+   STIHL ORANGE SIDEBAR
+   ========================= */
+
+.nav-scrollable {
+    background: #FF6600 !important; /* 🔥 portocaliu full */
+}
+
+/* zona de sus (logo / titlu) */
+.top-row {
+    background: #FF6600 !important;
+}
+
+/* link-uri */
+.nav-link {
+    color: white !important;
+    font-weight: 600;
+    border-radius: 10px;
+    margin: 6px 0;
+    padding: 10px 14px;
+    transition: 0.15s ease;
+}
+
+    /* hover */
+    .nav-link:hover {
+        background: #cc5200; /* portocaliu mai închis */
+        transform: translateX(3px);
+    }
+
+    /* activ */
+    .nav-link.active {
+        background: white;
+        color: #FF6600 !important;
+        font-weight: bold;
+    }

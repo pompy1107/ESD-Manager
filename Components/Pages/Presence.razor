@@ -1,0 +1,37 @@
+﻿@page "/presence"
+@rendermode InteractiveServer
+
+@inject ESD.Manager.Services.AccessLogService LogService
+
+<h3>Last Entry / Last Seen</h3>
+
+<table border="1" cellpadding="6">
+    <tr style="background:#eee">
+        <th>UID</th>
+        <th>Name</th>
+        <th>Gate</th>
+        <th>Time</th>
+        <th>Minutes ago</th>
+    </tr>
+
+    @foreach (var l in logs)
+    {
+        <tr>
+            <td>@l.BadgeUid</td>
+            <td>@l.FirstName @l.LastName</td>
+            <td>@l.GateName</td>
+            <td>@l.Timestamp.ToLocalTime()</td>
+            <td>@((DateTime.UtcNow - l.Timestamp).TotalMinutes.ToString("0"))</td>
+        </tr>
+    }
+</table>
+
+@code {
+
+    List<ESD.Manager.Models.AccessLog> logs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        logs = await LogService.GetLastSeenAsync();
+    }
+}

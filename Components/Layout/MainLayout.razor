@@ -1,0 +1,132 @@
+﻿@inherits LayoutComponentBase
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+        <div class="brand">
+            STIHL
+            <div class="sub">ESD Manager</div>
+        </div>
+
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All">🏠 Home</NavLink>
+            <NavLink href="/users">👤 Users</NavLink>
+            <NavLink href="/gates">🚪 Gates</NavLink>
+            <NavLink href="/presence">📊 Presence</NavLink>
+        </nav>
+
+    </div>
+
+    <!-- CONTENT -->
+    <main>
+        @Body
+    </main>
+
+</div>
+
+<!-- ================================= -->
+<!--          TOAST GLOBAL             -->
+<!-- ================================= -->
+<div id="toast"
+     style="
+        display:none;
+        position:fixed;
+        bottom:20px;
+        right:20px;
+        padding:14px 20px;
+        background:#28a745;
+        color:white;
+        border-radius:8px;
+        box-shadow:0 3px 8px rgba(0,0,0,0.25);
+        font-weight:600;
+        font-size:15px;
+        z-index:9999;
+        opacity:0;
+        transition:opacity 0.3s ease;">
+    ✔ Sync complete
+</div>
+
+
+<style>
+
+    /* ======================= */
+    /* LAYOUT */
+    /* ======================= */
+
+    .layout {
+        display: flex;
+        height: 100vh;
+        font-family: Segoe UI, Arial, sans-serif;
+    }
+
+    /* ======================= */
+    /* SIDEBAR (🔥 FULL ORANGE) */
+    /* ======================= */
+
+    .sidebar {
+        width: 240px;
+        background: #FF6600;
+        color: white;
+        padding: 25px 15px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ======================= */
+    /* BRAND */
+    /* ======================= */
+
+    .brand {
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        margin-bottom: 35px;
+    }
+
+    .sub {
+        font-size: 13px;
+        font-weight: 400;
+        margin-top: 4px;
+    }
+
+    /* ======================= */
+    /* NAV */
+    /* ======================= */
+
+    nav {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+        nav a {
+            padding: 10px 14px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: 0.15s ease;
+        }
+
+            nav a:hover {
+                background: #cc5200;
+            }
+
+            nav a.active {
+                background: #a84300;
+                font-weight: 700;
+            }
+
+    /* ======================= */
+    /* MAIN CONTENT */
+    /* ======================= */
+
+    main {
+        flex: 1;
+        padding: 28px;
+        background: #f2f2f2;
+    }
+
+</style>

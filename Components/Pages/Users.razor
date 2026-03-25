@@ -1,0 +1,191 @@
+﻿@page "/users"
+@rendermode InteractiveServer
+@using ESD.Manager.Models
+@using ESD.Manager.Services
+@inject ESD.Manager.Services.UserService UserService
+@inject ESD.Manager.Services.GateSyncService GateSyncService
+@inject LdapSyncService LdapSyncService
+@inject IJSRuntime JS
+
+<h3>Users</h3>
+
+<div style="margin-bottom:20px">
+    <input placeholder="First name" @bind="newUser.FirstName" />
+    <input placeholder="Last name" @bind="newUser.LastName" />
+    <input placeholder="Department" @bind="newUser.Department" />
+    <input placeholder="Badge UID" @bind="newUser.BadgeUid" />
+
+    <button @onclick="AddUser">Add</button>
+    <button @onclick="async () => await SyncGates()" disabled="@isSyncing">
+        @(isSyncing ? "Syncing… ⏳" : "Sync to Gates 🚀")
+    </button>
+    <button @onclick="SyncAd">Sync from AD 🔵</button>
+</div>
+
+<table border="1" cellpadding="5">
+    <thead>
+        <tr>
+            <th style="width:70px;">ID</th>
+            <th style="width:280px;">Name</th>
+            <th style="width:220px;">Department</th>
+            <th style="width:260px;">Badge</th>
+            <th style="width:180px;"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in users)
+        {
+            var isRowEditing = (editUser?.Id == u.Id);
+
+            <tr>
+                <td>@u.Id</td>
+
+                <td>
+                    @if (isRowEditing)
+                    {
+                        <input style="width:130px;" placeholder="First name" @bind="editUser.FirstName" />
+                        <input style="width:130px; margin-left:6px;" placeholder="Last name" @bind="editUser.LastName" />
+                    }
+                    else
+                    {
+                        @u.FirstName@u.LastName
+                    }
+                </td>
+
+                <td>
+                    @if (isRowEditing)
+                    {
+                        <input placeholder="Department" style="width:210px;" @bind="editUser.Department" />
+                    }
+                    else
+                    {
+                        @u.Department
+                    }
+                </td>
+
+                <td>
+                    @if (isRowEditing)
+                    {
+                        <input placeholder="Badge UID" style="width:240px;" @bind="editUser.BadgeUid" />
+                    }
+                    else
+                    {
+                        @u.BadgeUid
+                    }
+                </td>
+
+                <td>
+                    @if (isRowEditing)
+                    {
+                        <button @onclick="SaveEdit" style="margin-right:6px;">Save ✅</button>
+                        <button @onclick="CancelEdit">Cancel ↩</button>
+                    }
+                    else
+                    {
+                        <button @onclick="() => StartEdit(u)" style="margin-right:6px;">Edit ✏️</button>
+                        <button @onclick="() => DeleteUser(u.Id)">Delete</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ====================== -->
+<!--  TOAST MODERN UI       -->
+<!-- ====================== -->
+<div id="toast"
+     style="display:none; position:fixed; bottom:20px; right:20px;
+            padding:14px 20px; background:#28a745; color:white;
+            border-radius:8px; box-shadow:0 3px 8px rgba(0,0,0,0.25);
+            font-weight:600; font-size:15px; z-index:9999;
+            opacity:0; transition:opacity 0.3s ease;">
+    ✔ Sync complete
+</div>
+
+@code {
+    List<User> users = new();
+    User newUser = new();
+
+    // stare pentru editare
+    User? editUser;          // o copie editabilă a utilizatorului selectat
+    bool isSyncing = false;  // pentru butonul Sync (opțional, UX)
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    async Task Load()
+    {
+        users = await UserService.GetAll();
+    }
+
+    async Task AddUser()
+    {
+        await UserService.Add(newUser);
+        newUser = new();
+        await Load();
+    }
+
+    async Task DeleteUser(int id)
+    {
+        // dacă ștergi pe cineva pe care îl editai, anulăm editarea
+        if (editUser?.Id == id)
+            editUser = null;
+
+        await UserService.Delete(id);
+        await Load();
+    }
+
+    void StartEdit(User u)
+    {
+        // facem o copie ca să nu modificăm rândul până nu dăm Save
+        editUser = new User
+        {
+            Id = u.Id,
+            FirstName = u.FirstName,
+            LastName = u.LastName,
+            Department = u.Department,
+            BadgeUid = u.BadgeUid
+        };
+    }
+
+    async Task SaveEdit()
+    {
+        if (editUser is null)
+            return;
+
+        await UserService.Update(editUser);   // <-- metoda Update pe service
+        editUser = null;
+        await Load();
+    }
+
+    void CancelEdit()
+    {
+        editUser = null;
+        StateHasChanged();
+    }
+
+    async Task SyncGates()
+    {
+        if (isSyncing) return;
+        isSyncing = true;
+        try
+        {
+            await GateSyncService.SyncAllAsync();
+            await JS.InvokeVoidAsync("showToast");
+        }
+        finally
+        {
+            isSyncing = false;
+            StateHasChanged();
+        }
+    }
+
+    async Task SyncAd()
+    {
+        await LdapSyncService.SyncFromAdAsync();
+        await Load();
+    }
+}

@@ -1,0 +1,224 @@
+﻿@page "/gates"
+@rendermode InteractiveServer
+
+@using ESD.Manager.Data
+@using ESD.Manager.Models
+@using ESD.Manager.Gate
+@using Microsoft.EntityFrameworkCore
+@using ESD.Manager.Services
+
+@inject AppDbContext Db
+@inject GateClient GateClient
+@inject IJSRuntime JS
+@inject AccessLogService LogService
+
+<h3>Gates</h3>
+
+<hr />
+
+<input @bind="newName" placeholder="Gate name" />
+<input @bind="newIp" placeholder="IP address" />
+<button @onclick="AddGate">Add Gate</button>
+
+<br />
+<br />
+
+<table border="1" cellpadding="6">
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>IP</th>
+        <th>Status</th>
+        <th>Actions</th>
+    </tr>
+
+    @foreach (var g in gates)
+    {
+        <tr>
+            <td>@g.Id</td>
+            <td>@g.Name</td>
+            <td>@g.IpAddress</td>
+
+            <td>
+                @(status.ContainsKey(g.Id) && status[g.Id]
+                            ? "🟢 Online"
+                            : "🔴 Offline")
+            </td>
+
+            <td>
+                <button @onclick="() => Check(g)">Check</button>
+                <button @onclick="() => Pull(g)">Pull Users</button>
+                <button @onclick="() => DeleteGate(g)">Delete</button>
+            </td>
+        </tr>
+    }
+</table>
+
+
+@if (tags.Any())
+{
+    <hr />
+
+    <h4>
+        Users inside gate (@tags.Count)
+        <button style="margin-left:20px"
+                @onclick="ExportCsv">
+            📥 Export CSV
+        </button>
+    </h4>
+
+    <table border="1" cellpadding="6" style="min-width:900px">
+        <thead style="background:#eee">
+            <tr>
+                <th>UID</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>Personal</th>
+                <th>Simulate</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var t in tags.OrderBy(x => x.Uid))
+            {
+                <tr>
+                    <td>@t.Uid</td>
+                    <td>@t.FirstName</td>
+                    <td>@t.LastName</td>
+                    <td>@t.Personal</td>
+
+                    <td>
+                        <button @onclick="() => Simulate(t)">
+                            🟠 Simulate Scan
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+
+@code {
+
+    List<GateDevice> gates = new();
+    Dictionary<int, bool> status = new();
+    List<GateTagDto> tags = new();
+
+    string newName = "";
+    string newIp = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    async Task Load()
+    {
+        gates = await Db.GateDevices
+            .OrderBy(x => x.Name)
+            .ToListAsync();
+    }
+
+
+    // ======================
+    // ADD
+    // ======================
+
+    async Task AddGate()
+    {
+        if (string.IsNullOrWhiteSpace(newName) ||
+            string.IsNullOrWhiteSpace(newIp))
+            return;
+
+        Db.GateDevices.Add(new GateDevice
+        {
+            Name = newName,
+            IpAddress = newIp,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await Db.SaveChangesAsync();
+
+        newName = "";
+        newIp = "";
+
+        await Load();
+    }
+
+
+    // ======================
+    // DELETE
+    // ======================
+
+    async Task DeleteGate(GateDevice g)
+    {
+        Db.GateDevices.Remove(g);
+        await Db.SaveChangesAsync();
+        await Load();
+    }
+
+
+    // ======================
+    // STATUS
+    // ======================
+
+    async Task Check(GateDevice g)
+    {
+        status[g.Id] = await GateClient.CheckStatusAsync(g.IpAddress);
+    }
+
+
+    // ======================
+    // PULL USERS
+    // ======================
+
+    async Task Pull(GateDevice g)
+    {
+        tags = await GateClient.GetTagsAsync(g.IpAddress);
+
+        tags = tags
+            .GroupBy(x => x.Uid)
+            .Select(x => x.First())
+            .ToList();
+    }
+
+
+    // ======================
+    // 🔥🔥🔥 SIMULATOR
+    // ======================
+
+    async Task Simulate(GateTagDto t)
+    {
+        await LogService.SimulateScanAsync(
+            t.Uid,
+            t.FirstName,
+            t.LastName,
+            "Simulator");
+
+        await JS.InvokeVoidAsync("alert", $"Scan simulated for {t.FirstName} {t.LastName}");
+    }
+
+
+    // ======================
+    // EXPORT CSV
+    // ======================
+
+    async Task ExportCsv()
+    {
+        var sb = new System.Text.StringBuilder();
+
+        sb.AppendLine("UID,FirstName,LastName,Personal");
+
+        foreach (var t in tags)
+            sb.AppendLine($"{t.Uid},{t.FirstName},{t.LastName},{t.Personal}");
+
+        var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        var base64 = Convert.ToBase64String(bytes);
+
+        var url = $"data:text/csv;base64,{base64}";
+
+        await JS.InvokeVoidAsync("open", url, "_blank");
+    }
+}
