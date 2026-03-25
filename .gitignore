@@ -4,3 +4,6 @@ obj/
 *.user
 *.suo
 appsettings.Development.json
+publish/
+*.exe
+*.dll
