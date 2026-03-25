@@ -43,6 +43,7 @@ builder.Services.AddScoped<AccessLogService>();
 builder.Services.AddScoped<LdapSyncService>();
 builder.Services.AddScoped<BadgeEnrollmentService>();
 builder.Services.AddHostedService<BadgeCatcherService>();
+builder.Services.AddHostedService<LdapAutoSyncWorker>();
 
 
 // -------------------------
